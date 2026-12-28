@@ -213,6 +213,16 @@ export default function AuthScreen({
             />
           </div>
 
+          {mode === 'register' && (
+            <label className="flex items-start gap-2 text-xs">
+              <input type="checkbox" required className="mt-0.5" />
+              <span>
+                Saya setuju dengan{' '}
+                <a href="/terms" target="_blank" className="underline">Ketentuan Layanan</a>. Server yang mencurigakan atau berlebihan bisa dihapus admin.
+              </span>
+            </label>
+          )}
+
           <button
             type="submit"
             disabled={loading}
