@@ -303,8 +303,8 @@ export function getServerById(serverId: string): ServerConfig | undefined {
 }
 
 // Kuota per user (admin bebas). Atur lewat .env: MAX_SERVERS_PER_USER, USER_RAM_MB
-const MAX_SERVERS = Math.max(1, Number(process.env.MAX_SERVERS_PER_USER) || 4);
-const USER_RAM_MB = Number(process.env.USER_RAM_MB) || 1024;
+const MAX_SERVERS = Number(process.env.MAX_SERVERS_PER_USER) || Infinity;
+const USER_RAM_MB = Number(process.env.USER_RAM_MB) || Infinity;
 
 function checkQuota(db: DatabaseState, ownerId: string, memoryMb: number, serverId?: string): void {
   if (db.users.find((u) => u.id === ownerId)?.role === 'admin') return;
@@ -326,7 +326,7 @@ export async function createServerRecord(
     }
     // Server baru user biasa mendapat jatah rata agar semua slot bisa dipakai
     const owner = db.users.find((u) => u.id === config.ownerId);
-    const memoryLimitMb = owner?.role === 'admin'
+    const memoryLimitMb = owner?.role === 'admin' || USER_RAM_MB === Infinity
       ? config.memoryLimitMb
       : Math.min(config.memoryLimitMb, Math.floor(USER_RAM_MB / MAX_SERVERS));
     checkQuota(db, config.ownerId, memoryLimitMb);
