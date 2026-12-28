@@ -4,13 +4,10 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { DATA_ROOT, SERVERS_ROOT, listAllServers, listAllUsers, updateServerRecord } from './db';
 import { stopServerProcess } from './processes';
+import { BATAS_AWAL, readStore, scanSites } from './domains';
 
 const SELANG = 30; // detik
 const BERBAHAYA = /xmrig|minerd|cpuminer|nbminer|stratum\+|cryptonight|nanopool|minexmr|slowloris|mhddos|goldeneye|hping3/i;
-const MAKS_CPU = 90; // persen dari satu inti
-const LAMA_CPU = 10 * 60; // detik berturut-turut
-const MAKS_KONEKSI = 500;
-const MAKS_DISK_MB = 2048;
 
 const ticks = new Map<string, number>(); // pid -> waktu CPU terakhir
 const panas = new Map<string, number>(); // server -> detik CPU tinggi
@@ -28,6 +25,8 @@ async function tindak(id: string, alasan: string) {
 
 async function periksa() {
   putaran++;
+  const batas = { ...BATAS_AWAL, ...readStore().limits };
+  if (putaran % 10 === 1) await scanSites().catch(console.error); // cek phishing tiap 5 menit
   const admin = new Set(listAllUsers().filter((u) => u.role === 'admin').map((u) => u.id));
   const pids = fs.readdirSync('/proc').filter((p) => /^\d+$/.test(p));
   const info = pids.map((pid) => ({
@@ -58,7 +57,7 @@ async function periksa() {
         }
       } catch {}
     }
-    const lama = cpu >= MAKS_CPU ? (panas.get(srv.id) || 0) + SELANG : 0;
+    const lama = cpu >= batas.cpu ? (panas.get(srv.id) || 0) + SELANG : 0;
     panas.set(srv.id, lama);
 
     let disk = 0;
@@ -68,9 +67,9 @@ async function periksa() {
     }
 
     if (cocok) await tindak(srv.id, `terdeteksi ${cocok}`);
-    else if (koneksi > MAKS_KONEKSI) await tindak(srv.id, `${koneksi} koneksi sekaligus (dugaan DDoS)`);
-    else if (lama >= LAMA_CPU) await tindak(srv.id, 'CPU tinggi terus selama 10 menit');
-    else if (disk > MAKS_DISK_MB) await tindak(srv.id, `disk ${disk} MB melebihi ${MAKS_DISK_MB} MB`);
+    else if (koneksi > batas.koneksi) await tindak(srv.id, `${koneksi} koneksi sekaligus (dugaan DDoS)`);
+    else if (lama >= batas.menit * 60) await tindak(srv.id, `CPU di atas ${batas.cpu}% selama ${batas.menit} menit`);
+    else if (disk > batas.diskMb) await tindak(srv.id, `disk ${disk} MB melebihi ${batas.diskMb} MB`);
   }
 }
 
