@@ -197,12 +197,10 @@ export function computePanelQuotaSummary(
     }
   }
 
-  const activeExtraReservedMb = Math.max(0, allocatedMemoryMb - Math.round(panelMemoryUsedMb));
-  const availableMemoryMb = Math.max(
-    0,
-    Math.min(totalMemMb - allocatedMemoryMb, freeMemMb - activeExtraReservedMb)
-  );
-  const availableCpuPercent = Math.max(0, totalCpuPercent - allocatedCpuPercent);
+  // Sisa kapasitas dihitung dari pemakaian nyata, bukan jumlah batas semua server,
+  // supaya banyak server ringan bisa jalan bersamaan
+  const availableMemoryMb = Math.max(0, Math.min(totalMemMb, freeMemMb));
+  const availableCpuPercent = Math.max(0, Math.round(totalCpuPercent - panelCpuPercent));
 
   return {
     activeServersCount,
