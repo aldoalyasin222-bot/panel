@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 
-interface Data { domains: string[]; records: { host: string }[]; hasApi: boolean; hasConnector: boolean; registrationOpen: boolean }
+interface Data { domains: string[]; records: { host: string; held?: string }[]; adminOnly: string[]; limits: Record<string, number> | null; reports: { waktu: string; host: string; pesan: string }[]; hasApi: boolean; hasConnector: boolean; registrationOpen: boolean }
 
 const box = 'bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 space-y-3';
 const input = 'w-full min-w-0 h-9 px-3 rounded bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs';
@@ -12,6 +12,7 @@ const button = 'h-9 px-4 rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:te
 export default function DomainPanel({ serverId, manage = false }: { serverId: string; manage?: boolean }) {
   const [data, setData] = useState<Data | null>(null);
   const [form, setForm] = useState({ apiToken: '', connectorToken: '', newDomain: '', label: '', domain: '' });
+  const [batas, setBatas] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -67,6 +68,9 @@ export default function DomainPanel({ serverId, manage = false }: { serverId: st
             {data?.domains.map((d) => (
               <div key={d} className="flex justify-between text-xs">
                 <span>{d}</span>
+                <button disabled={busy} onClick={() => send({ action: 'adminOnly', domain: d, value: String(!data.adminOnly.includes(d)) })}>
+                  {data.adminOnly.includes(d) ? 'Khusus admin' : 'Untuk semua'}
+                </button>
                 <button className="text-red-500" disabled={busy} onClick={() => send({ action: 'removeDomain', domain: d })}>Hapus</button>
               </div>
             ))}
@@ -78,11 +82,44 @@ export default function DomainPanel({ serverId, manage = false }: { serverId: st
           </div>
         </>
       )}
+      {manage && data?.limits && (
+        <div className={box}>
+          <h3 className="text-xs font-semibold">Batas per server user (berlaku 24 jam)</h3>
+          {[
+            ['ramMb', 'RAM maksimal (MB)'],
+            ['cpu', 'CPU maksimal (% satu inti)'],
+            ['menit', 'Lama CPU tinggi sebelum dimatikan (menit)'],
+            ['koneksi', 'Koneksi maksimal'],
+            ['diskMb', 'Disk maksimal (MB)'],
+          ].map(([key, label]) => (
+            <label key={key} className="block text-xs space-y-1">
+              <span>{label}</span>
+              <input className={input} type="number" inputMode="numeric" value={batas[key] ?? String(data.limits![key])}
+                onChange={(e) => setBatas({ ...batas, [key]: e.target.value })} />
+            </label>
+          ))}
+          <button className={button} disabled={busy} onClick={() => send({ action: 'limits', ...batas })}>Simpan batas</button>
+        </div>
+      )}
+      {manage && !!data?.reports.length && (
+        <div className={box}>
+          <h3 className="text-xs font-semibold">Laporan penyalahgunaan</h3>
+          {data.reports.map((r) => (
+            <p key={r.waktu} className="text-xs break-all">{r.waktu.slice(0, 16)} · <b>{r.host}</b> · {r.pesan}</p>
+          ))}
+        </div>
+      )}
       <div className={box}>
         <h3 className="text-xs font-semibold">{serverId === 'panel' ? 'Domain untuk panel' : 'Domain server'}</h3>
         {data?.records.map((r) => (
           <div key={r.host} className="flex justify-between gap-2 text-xs">
             <a className="underline break-all" href={`https://${r.host}`} target="_blank" rel="noreferrer">{r.host}</a>
+            {r.held && <span className="text-amber-500">Ditahan. {r.held}</span>}
+            {manage && (
+              <button disabled={busy} onClick={() => send({ action: r.held ? 'unhold' : 'hold', host: r.host })}>
+                {r.held ? 'Aktifkan' : 'Matikan'}
+              </button>
+            )}
             <button className="text-red-500" disabled={busy} onClick={() => send({ action: 'release', host: r.host })}>Hapus</button>
           </div>
         ))}
