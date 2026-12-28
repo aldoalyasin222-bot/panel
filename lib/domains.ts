@@ -2,18 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { DATA_ROOT, getServerById } from './db';
+import { DATA_ROOT, SERVERS_ROOT, getServerById, listAllServers } from './db';
 
 export interface Domain { name: string; zoneId: string }
 export interface DomainRecord { host: string; domain: string; serverId: string; ownerId: string; dnsId: string }
-interface Store { apiToken: string; connectorToken: string; domains: Domain[]; records: DomainRecord[] }
+interface Store { apiToken: string; connectorToken: string; domains: Domain[]; records: DomainRecord[]; registrationOpen: boolean }
 
 const FILE = path.join(DATA_ROOT, 'domains.json');
-const RESERVED = ['www', 'mail', 'ftp', 'ns1', 'ns2', 'admin', 'api'];
+const RESERVED = ['www', 'mail', 'ftp', 'ns1', 'ns2', 'admin', 'api', 'panel'];
 const MAX_PER_USER = 3;
 
 export function readStore(): Store {
-  const empty: Store = { apiToken: '', connectorToken: '', domains: [], records: [] };
+  const empty: Store = { apiToken: '', connectorToken: '', domains: [], records: [], registrationOpen: true };
   if (!fs.existsSync(FILE)) return empty;
   return { ...empty, ...JSON.parse(fs.readFileSync(FILE, 'utf8')) };
 }
@@ -89,7 +89,12 @@ export async function saveKeys(apiToken: string, connectorToken: string) {
 export async function addDomain(input: string) {
   const name = input.trim().toLowerCase();
   if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(name)) throw new Error('Nama domain tidak valid.');
-  const zones = await cf<{ id: string; account: { id: string } }[]>(`/zones?name=${name}`);
+  // Boleh domain utama atau subdomain (mis. app.domain.com) dari zona di akun Cloudflare
+  const parts = name.split('.');
+  let zones: { id: string; account: { id: string } }[] = [];
+  for (let i = 0; i < parts.length - 1 && !zones.length; i++) {
+    zones = await cf(`/zones?name=${parts.slice(i).join('.')}`);
+  }
   if (!zones.length) throw new Error('Domain tidak ada di akun Cloudflare ini.');
   if (zones[0].account.id !== tunnel().account) throw new Error('Domain dan tunnel harus di akun Cloudflare yang sama.');
   const s = readStore();
@@ -156,4 +161,37 @@ export async function syncRoutes() {
     if (port) await setRoute(r.host, port);
     else await release(r.host);
   }
+}
+
+export function setRegistration(open: boolean) {
+  const s = readStore();
+  s.registrationOpen = open;
+  save(s);
+}
+
+// Hanya membuang sampah: domain yatim, folder server terhapus, file sementara, cache npm, log PM2
+export async function autoClean() {
+  await cleanupDomains().catch(console.error);
+  const ids = new Set(listAllServers().map((s) => s.id));
+  // Jika database kosong atau gagal dibaca, folder server tidak disentuh
+  if (ids.size && fs.existsSync(SERVERS_ROOT)) {
+    for (const e of fs.readdirSync(SERVERS_ROOT, { withFileTypes: true })) {
+      if (!e.isDirectory()) continue;
+      const dir = path.join(SERVERS_ROOT, e.name);
+      if (!ids.has(e.name)) {
+        fs.rmSync(dir, { recursive: true, force: true });
+        continue;
+      }
+      // Lewati symlink agar file di luar folder server tidak ikut terhapus
+      const npm = path.join(dir, '.npm');
+      if (fs.existsSync(npm) && fs.lstatSync(npm).isDirectory()) {
+        fs.rmSync(path.join(npm, '_cacache'), { recursive: true, force: true });
+      }
+    }
+  }
+  for (const f of fs.existsSync(DATA_ROOT) ? fs.readdirSync(DATA_ROOT) : []) {
+    const p = path.join(DATA_ROOT, f);
+    if (f.endsWith('.tmp') && Date.now() - fs.statSync(p).mtimeMs > 3600_000) fs.rmSync(p, { force: true });
+  }
+  await promisify(execFile)('pm2', ['flush']).catch(() => {});
 }
