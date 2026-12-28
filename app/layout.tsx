@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
+import InstallPrompt from '@/components/install-prompt';
 
 function resolveAppUrl(): string {
   const candidate =
@@ -33,6 +34,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
   applicationName: 'Nexray',
+  icons: { icon: 'https://files.catbox.moe/mel2kc.webp', apple: 'https://files.catbox.moe/mel2kc.webp' },
   title: {
     default: siteTitle,
     template: '%s | Nexray',
@@ -109,6 +111,7 @@ export default function RootLayout({
       >
         <script type="application/ld+json">{JSON.stringify(structuredData)}</script>
         {children}
+        <InstallPrompt />
       </body>
     </html>
   );
