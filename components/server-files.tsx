@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
+  Copy,
+  Download,
   FileArchive,
   FileCode2,
   FilePlus2,
@@ -15,7 +17,7 @@ import {
   Trash2,
   Upload,
 } from 'lucide-react';
-import { apiFetch } from '@/lib/api';
+import { apiFetch, buildAuthHeaders } from '@/lib/api';
 import { usePanel } from './panel-shell';
 import { FileEditorSkeleton, FileManagerSkeleton } from './skeletons';
 import { isEditableTextFile } from '@/lib/file-types';
@@ -455,11 +457,25 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
   async function handleMoveEntries(e: React.FormEvent) {
     e.preventDefault();
     if (!moveModalPaths || moveModalPaths.length === 0) return;
-    const destination = newDestPath.trim();
+    const typed = newDestPath.trim();
 
     setBulkBusy(true);
     try {
-      if (moveModalPaths.length === 1) {
+      let destination = typed;
+      // "../" dan "./" dihitung dari folder yang sedang dibuka
+      if (/^\.\.?(\/|$)/.test(typed)) {
+        const parts = currentDir.split('/').filter(Boolean);
+        for (const part of typed.split('/')) {
+          if (part === '..') {
+            if (!parts.length) throw new Error('Sudah di folder paling atas.');
+            parts.pop();
+          } else if (part && part !== '.') parts.push(part);
+        }
+        destination = parts.join('/');
+      }
+      // Tujuan berupa folder ("../", "folder/", "/") memakai nama asli item
+      const intoFolder = /\/$|(^|\/)\.\.?$/.test(typed);
+      if (moveModalPaths.length === 1 && !intoFolder) {
         if (!destination) {
           throw new Error('Path tujuan wajib diisi.');
         }
@@ -511,14 +527,45 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
     return btoa(binary);
   }
 
-  async function handleUploadFiles(e: React.ChangeEvent<HTMLInputElement>) {
-    const fileList = e.target.files;
-    if (!fileList || fileList.length === 0) return;
+  async function handleDuplicate(entryPath: string) {
+    setActiveMenuPath(null);
+    try {
+      await apiFetch(`/api/servers/${serverId}/files`, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'duplicate', path: entryPath }),
+      });
+      await loadDirectory(currentDir);
+    } catch (err) {
+      await showErrorAlert('Gagal Menyalin', err instanceof Error ? err.message : 'Gagal menyalin.');
+    }
+  }
+
+  async function handleDownload(entryPath: string) {
+    setActiveMenuPath(null);
+    try {
+      const res = await fetch(
+        `/api/servers/${serverId}/files?mode=download&path=${encodeURIComponent(entryPath)}`,
+        { headers: buildAuthHeaders(), credentials: 'include' }
+      );
+      if (!res.ok) throw new Error((await res.json()).error);
+      const url = URL.createObjectURL(await res.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = entryPath.split('/').pop() || 'file';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+    } catch (err) {
+      await showErrorAlert('Gagal Mengunduh', err instanceof Error ? err.message : 'Gagal mengunduh.');
+    }
+  }
+
+  async function uploadFiles(fileList: File[]) {
+    if (fileList.length === 0) return;
     setUploading(true);
     let uploadedCount = 0;
 
     try {
-      for (const file of Array.from(fileList)) {
+      for (const file of fileList) {
         if (file.size > 2 * 1024 * 1024) {
           throw new Error(`File "${file.name}" melebihi batas 2 MB.`);
         }
@@ -544,8 +591,13 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
       );
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
+  }
+
+  async function handleUploadFiles(e: React.ChangeEvent<HTMLInputElement>) {
+    const input = e.target;
+    await uploadFiles(Array.from(input.files || []));
+    input.value = '';
   }
 
   const pathSegments = useMemo(
@@ -556,7 +608,17 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
   const hasUnsavedChanges = selectedFile !== null && fileContent !== savedContent;
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-20 relative">
+    <div
+      className="space-y-4 max-w-5xl mx-auto pb-20 relative"
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes('Files')) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        if (!e.dataTransfer.types.includes('Files')) return;
+        e.preventDefault();
+        if (!selectedFile && !uploading) void uploadFiles(Array.from(e.dataTransfer.files));
+      }}
+    >
       {!selectedFile && (
         <div className="bg-zinc-50 dark:bg-zinc-900/55 border border-zinc-200 dark:border-zinc-800 rounded-lg p-2.5 sm:px-3.5 sm:py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
           <nav
@@ -748,8 +810,8 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
             onChange={(e) => setNewDestPath(e.target.value)}
             placeholder={
               moveModalPaths.length === 1
-                ? 'path/baru/nama-file-atau-folder'
-                : 'folder-tujuan (kosongkan untuk root /)'
+                ? '../ untuk keluarkan, atau folder/nama-baru'
+                : '../ atau folder-tujuan (kosong = root)'
             }
             className="w-full h-8 px-2.5 rounded bg-white dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 text-xs font-mono focus:outline-none focus:border-zinc-500"
           />
@@ -1034,6 +1096,28 @@ export default function ServerFilesTab({ serverId }: ServerFilesTabProps) {
                                   <FileArchive className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
                                   <span>Arsipkan (.zip)</span>
                                 </button>
+                              )}
+
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleDuplicate(entry.path)}
+                                className="w-full px-3 py-2 text-left text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Copy className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                                <span>Salin (duplikat)</span>
+                              </button>
+
+                              {entry.type !== 'directory' && (
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleDownload(entry.path)}
+                                className="w-full px-3 py-2 text-left text-zinc-700 dark:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center gap-2 cursor-pointer"
+                              >
+                                <Download className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400 shrink-0" />
+                                <span>Unduh</span>
+                              </button>
                               )}
 
                               <button
