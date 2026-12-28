@@ -304,7 +304,7 @@ export function getServerById(serverId: string): ServerConfig | undefined {
 
 // Kuota per user (admin bebas). Atur lewat .env: MAX_SERVERS_PER_USER, USER_RAM_MB
 const MAX_SERVERS = Math.max(1, Number(process.env.MAX_SERVERS_PER_USER) || 4);
-const USER_RAM_MB = Number(process.env.USER_RAM_MB) || 512;
+const USER_RAM_MB = Number(process.env.USER_RAM_MB) || 1024;
 
 function checkQuota(db: DatabaseState, ownerId: string, memoryMb: number, serverId?: string): void {
   if (db.users.find((u) => u.id === ownerId)?.role === 'admin') return;
