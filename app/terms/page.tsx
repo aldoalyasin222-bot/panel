@@ -20,6 +20,7 @@ export default function TermsPage() {
           <p className="text-xs text-zinc-500 mt-1">{isi}</p>
         </section>
       ))}
+      <Link href="/lapor" className="text-xs underline block">Laporkan penyalahgunaan</Link>
       <Link href="/register" className="text-xs underline">Kembali ke pendaftaran</Link>
     </main>
   );
