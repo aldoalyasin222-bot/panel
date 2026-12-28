@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# cmnty — Automated Server Installer (Ubuntu / Debian)
-# Usage: git clone <your-repo-url> cmnty && cd cmnty && sudo bash install.sh
+# nexray — Automated Server Installer (Ubuntu / Debian)
+# Usage: git clone <your-repo-url> nexray && cd nexray && sudo bash install.sh
 
 if [ "$(id -u)" -ne 0 ]; then
   echo "Harap jalankan skrip ini sebagai root atau gunakan sudo: sudo bash install.sh"
@@ -11,7 +11,7 @@ fi
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 APP_PORT="${PORT:-3000}"
-SERVICE_NAME="cmnty-panel"
+SERVICE_NAME="nexray-panel"
 
 wait_for_apt() {
   local waited=0
@@ -76,7 +76,7 @@ mkdir -p "${APP_DIR}/data/servers"
 echo "==> [5/6] Menyiapkan layanan systemd (${SERVICE_NAME})..."
 cat > "/etc/systemd/system/${SERVICE_NAME}.service" <<EOF
 [Unit]
-Description=cmnty - Node.js & Python Self-Hosted Server Manager
+Description=nexray - Node.js & Python Self-Hosted Server Manager
 After=network.target
 
 [Service]
@@ -132,7 +132,7 @@ detect_public_ip() {
 echo "==> [6/6] Selesai!"
 PUBLIC_IP="$(detect_public_ip)"
 echo "---------------------------------------------------------"
-echo "cmnty aktif di      : http://${PUBLIC_IP}:${APP_PORT}"
+echo "nexray aktif di      : http://${PUBLIC_IP}:${APP_PORT}"
 echo "Status layanan      : systemctl status ${SERVICE_NAME}"
 echo "Log real-time       : journalctl -u ${SERVICE_NAME} -f"
 echo "---------------------------------------------------------"
