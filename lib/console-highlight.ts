@@ -330,7 +330,7 @@ const SEMANTIC_TOKEN_RE = new RegExp(
     /(\[?(?:FATAL|CRITICAL|ERROR|ERR!|FAILED)\]?|\b(?:Traceback|AssertionError|TypeError|ReferenceError|SyntaxError|ValueError|KeyError|RuntimeError|ImportError|ModuleNotFoundError|PermissionError|OSError|ConnectionError|TimeoutError|ENOENT|EACCES|EADDRINUSE|ECONNREFUSED|ETIMEDOUT|ERR_MODULE_NOT_FOUND|UnhandledPromiseRejection)\b)/.source,
     /(\[?(?:WARN|WARNING)\]?|\bDeprecationWarning\b)/.source,
     /(\[(?:SUCCESS|READY|LISTENING|STARTED|CONNECTED|OK|PASS|PASSED)\]|\bfound 0 vulnerabilities\b)/.source,
-    /(\[(?:INFO|NOTICE)\]|\b(?:INFO|NOTICE):|\bcontainer@cmnty~)/.source,
+    /(\[(?:INFO|NOTICE)\]|\b(?:INFO|NOTICE):|\bcontainer@nexray~)/.source,
     /(\[(?:DEBUG|TRACE)\]|\b(?:DEBUG|TRACE):)/.source,
     /(\b(?:GET|POST|PUT|PATCH|DELETE|HEAD|OPTIONS)\s+\/[^\s"]*(?:\s+HTTP\/[0-9.]+)?"?\s+[1-5]\d{2}\b)/.source,
     /([a-zA-Z0-9_./-]+\.(?:[cm]?[jt]sx?|py|json|ya?ml|env|sh|sql):\d+(?::\d+)?)/.source,
