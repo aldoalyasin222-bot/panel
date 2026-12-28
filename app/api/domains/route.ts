@@ -11,9 +11,12 @@ export async function GET(req: NextRequest) {
   const serverId = req.nextUrl.searchParams.get('serverId');
   const s = d.readStore();
   return NextResponse.json({
-    domains: s.domains.map((x) => x.name),
+    domains: s.domains.filter((x) => admin || !d.khususAdmin(x)).map((x) => x.name),
+    adminOnly: admin ? s.domains.filter(d.khususAdmin).map((x) => x.name) : [],
+    reports: admin ? s.reports : [],
+    limits: admin ? { ...d.BATAS_AWAL, ...s.limits } : null,
     records: s.records.filter((r) =>
-      (admin || r.ownerId === auth.user.id) && (!serverId || r.serverId === serverId)),
+      (admin || r.ownerId === auth.user.id) && (!serverId || (admin && serverId === 'panel') || r.serverId === serverId)),
     registrationOpen: s.registrationOpen,
     hasApi: admin && !!s.apiToken,
     hasConnector: admin && !!s.connectorToken,
@@ -47,6 +50,10 @@ export async function POST(req: NextRequest) {
       else if (action === 'release') await d.release(str('host'));
       else if (action === 'registration') d.setRegistration(str('open') === 'true');
       else if (action === 'clean') await d.autoClean();
+      else if (action === 'hold') await d.setHeld(str('host'), 'dimatikan admin');
+      else if (action === 'unhold') await d.setHeld(str('host'), '');
+      else if (action === 'adminOnly') d.setAdminOnly(str('domain'), str('value') === 'true');
+      else if (action === 'limits') d.setLimits(body);
       else if (action === 'sync') await d.syncRoutes();
       else throw new Error('Aksi tidak dikenal.');
     });
