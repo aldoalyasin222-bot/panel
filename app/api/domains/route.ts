@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     domains: s.domains.map((x) => x.name),
     records: s.records.filter((r) =>
       (admin || r.ownerId === auth.user.id) && (!serverId || r.serverId === serverId)),
+    registrationOpen: s.registrationOpen,
     hasApi: admin && !!s.apiToken,
     hasConnector: admin && !!s.connectorToken,
   });
@@ -44,6 +45,8 @@ export async function POST(req: NextRequest) {
       else if (action === 'removeDomain') d.removeDomain(str('domain'));
       else if (action === 'claim') await d.claim(str('domain'), str('label'), str('serverId'), auth.user.id, admin);
       else if (action === 'release') await d.release(str('host'));
+      else if (action === 'registration') d.setRegistration(str('open') === 'true');
+      else if (action === 'clean') await d.autoClean();
       else if (action === 'sync') await d.syncRoutes();
       else throw new Error('Aksi tidak dikenal.');
     });
