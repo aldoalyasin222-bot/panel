@@ -127,7 +127,7 @@ const ConsoleLineRow = React.memo(function ConsoleLineRow({ line }: { line: Cons
       line.text.includes('exceeded allocated memory limit');
     return (
       <div className="whitespace-pre-wrap break-words min-h-5">
-        <span className="text-amber-400/90 select-none font-medium">[cmnty Daemon]: </span>
+        <span className="text-amber-400/90 select-none font-medium">[Nexray Daemon]: </span>
         {isCrashBanner ? (
           <JqueryHighlightedText text={line.text} defaultClass="text-red-400 font-medium" />
         ) : (
@@ -145,11 +145,11 @@ const ConsoleLineRow = React.memo(function ConsoleLineRow({ line }: { line: Cons
     );
   }
   if (line.stream === 'stderr') {
-    if (/^\[cmnty Daemon\]:?\s*/.test(line.text)) {
-      const rest = line.text.replace(/^\[cmnty Daemon\]:?\s*/, '');
+    if (/^\[Nexray Daemon\]:?\s*/.test(line.text)) {
+      const rest = line.text.replace(/^\[Nexray Daemon\]:?\s*/, '');
       return (
         <div className="whitespace-pre-wrap break-words min-h-5">
-          <span className="text-amber-400/90 select-none font-medium">[cmnty Daemon]: </span>
+          <span className="text-amber-400/90 select-none font-medium">[Nexray Daemon]: </span>
           {renderHighlightedLogText(rest, 'text-zinc-300')}
         </div>
       );
@@ -169,7 +169,7 @@ const ConsoleLineRow = React.memo(function ConsoleLineRow({ line }: { line: Cons
 
 function loadSavedHistory(serverId: string): string[] {
   try {
-    const raw = window.localStorage.getItem(`cmnty_cmd_history_${serverId}`);
+    const raw = window.localStorage.getItem(`Nexray_cmd_history_${serverId}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
     return Array.isArray(parsed)
@@ -466,7 +466,7 @@ export default function ServerConsoleTab({
       setCommandHistory((prev) => {
         const next = [cmdToSend, ...prev.filter((item) => item !== cmdToSend)].slice(0, 50);
         try {
-          window.localStorage.setItem(`cmnty_cmd_history_${server.id}`, JSON.stringify(next));
+          window.localStorage.setItem(`Nexray_cmd_history_${server.id}`, JSON.stringify(next));
         } catch {
         }
         return next;
@@ -715,7 +715,7 @@ export default function ServerConsoleTab({
               <ConsoleLinesSkeleton />
             ) : logs.length === 0 ? (
               <div className="font-mono whitespace-pre-wrap break-words min-h-5 text-zinc-500">
-                <span className="text-amber-400/90 select-none font-medium">[cmnty Daemon]: </span>
+                <span className="text-amber-400/90 select-none font-medium">[Nexray Daemon]: </span>
                 <span>
                   {metrics.status === 'running'
                     ? 'Server marked as running...'
