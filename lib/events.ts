@@ -1,16 +1,16 @@
 import { EventEmitter } from 'node:events';
 
 const globalForRealtime = globalThis as unknown as {
-  __cmntyRealtimeBus?: EventEmitter;
+  __nexrayRealtimeBus?: EventEmitter;
 };
 
 function getRealtimeBus(): EventEmitter {
-  if (!globalForRealtime.__cmntyRealtimeBus) {
+  if (!globalForRealtime.__nexrayRealtimeBus) {
     const emitter = new EventEmitter();
     emitter.setMaxListeners(300);
-    globalForRealtime.__cmntyRealtimeBus = emitter;
+    globalForRealtime.__nexrayRealtimeBus = emitter;
   }
-  return globalForRealtime.__cmntyRealtimeBus;
+  return globalForRealtime.__nexrayRealtimeBus;
 }
 
 export function emitWorkspaceChanged(reason = 'update'): void {
