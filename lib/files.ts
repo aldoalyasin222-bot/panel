@@ -416,6 +416,37 @@ export function moveServerEntry(serverId: string, oldRelPath: string, newRelPath
   fs.renameSync(oldTarget, newTarget);
 }
 
+// Symlink dilewati: tanpa ini user bisa mengarsipkan file rahasia di luar servernya
+function addFolderToZip(zip: AdmZip, dir: string, zipDir: string): void {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, e.name);
+    if (e.isDirectory()) addFolderToZip(zip, full, `${zipDir}/${e.name}`);
+    else if (e.isFile()) zip.addLocalFile(full, zipDir);
+  }
+}
+
+export function readServerDownload(serverId: string, relPath: string): { name: string; data: Buffer } {
+  const baseDir = ensureServerDir(serverId);
+  const target = resolveSafePath(baseDir, relPath);
+  assertRealContainment(baseDir, target);
+  if (!fs.existsSync(target) || !fs.statSync(target).isFile()) {
+    throw new Error('Hanya file yang bisa diunduh. Folder arsipkan dulu.');
+  }
+  if (fs.statSync(target).size > 100 * 1024 * 1024) throw new Error('Maksimal unduhan 100 MB.');
+  return { name: path.basename(target), data: fs.readFileSync(target) };
+}
+
+export function duplicateServerEntry(serverId: string, relPath: string): void {
+  const baseDir = ensureServerDir(serverId);
+  const source = resolveSafePath(baseDir, relPath);
+  assertRealContainment(baseDir, source);
+  if (source === path.resolve(baseDir) || !fs.existsSync(source)) throw new Error('Target tidak ditemukan.');
+  const { dir, name, ext } = path.parse(source);
+  let target = path.join(dir, `${name}-salinan${ext}`);
+  for (let i = 2; fs.existsSync(target); i++) target = path.join(dir, `${name}-salinan${i}${ext}`);
+  fs.cpSync(source, target, { recursive: true, filter: (p) => !fs.lstatSync(p).isSymbolicLink() });
+}
+
 export function archiveServerEntries(
   serverId: string,
   relPaths: string[],
@@ -443,7 +474,7 @@ export function archiveServerEntries(
     const stat = fs.statSync(absPath);
     const entryBaseName = path.basename(absPath);
     if (stat.isDirectory()) {
-      zip.addLocalFolder(absPath, entryBaseName);
+      addFolderToZip(zip, absPath, entryBaseName);
     } else {
       zip.addLocalFile(absPath, '');
     }
