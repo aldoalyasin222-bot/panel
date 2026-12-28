@@ -125,7 +125,7 @@ function getOrCreateState(serverId: string): ManagedProcess {
   return state;
 }
 
-const RUNTIME_HOOKS_DIR = path.join(os.tmpdir(), 'cmnty-runtime-hooks');
+const RUNTIME_HOOKS_DIR = path.join(os.tmpdir(), 'nexray-runtime-hooks');
 const NODE_NET_HOOK_PATH = path.join(RUNTIME_HOOKS_DIR, 'node-net-hook.cjs');
 const PYTHON_HOOK_DIR = path.join(RUNTIME_HOOKS_DIR, 'python');
 const PYTHON_SITECUSTOMIZE_PATH = path.join(PYTHON_HOOK_DIR, 'sitecustomize.py');
@@ -133,7 +133,7 @@ const PYTHON_SITECUSTOMIZE_PATH = path.join(PYTHON_HOOK_DIR, 'sitecustomize.py')
 const NODE_NET_HOOK_SOURCE = `'use strict';
 const net = require('net');
 
-const sockPath = process.env.CMNTY_NET_SOCK;
+const sockPath = process.env.NEXRAY_NET_SOCK;
 const scriptPath = process.argv[1] || '';
 const isPackageRunner = /(?:^|[\\/\\\\])(?:npm|npx)-cli\\.js$|(?:^|[\\/\\\\])(?:yarn|pnpm)\\.(?:c?js|mjs)$/i.test(scriptPath);
 
@@ -155,7 +155,7 @@ if (sockPath) {
         const conn = net.createConnection(sockPath, () => {
           conn.end(JSON.stringify(payload) + '\\n');
         });
-        conn._cmntyInternalHook = true;
+        conn._nexrayInternalHook = true;
         conn.on('error', () => {});
         conn.unref();
       } catch {}
@@ -323,8 +323,8 @@ if (sockPath) {
     }
 
     function trackTcpSocket(sock) {
-      if (!sock || sock._cmntyNetTracked || sock._parent || sock._cmntyInternalHook) return;
-      sock._cmntyNetTracked = true;
+      if (!sock || sock._nexrayNetTracked || sock._parent || sock._nexrayInternalHook) return;
+      sock._nexrayNetTracked = true;
       trackedSockets.add(sock);
       ensureNetTimer();
       sock.once('close', () => {
@@ -339,7 +339,7 @@ if (sockPath) {
 
     const origConnect = net.Socket.prototype.connect;
     net.Socket.prototype.connect = function (...args) {
-      if (!this._cmntyInternalHook && !isInternalOrPipeConnect(args)) {
+      if (!this._nexrayInternalHook && !isInternalOrPipeConnect(args)) {
         trackTcpSocket(this);
       }
       return origConnect.apply(this, args);
@@ -387,7 +387,7 @@ if (sockPath) {
 const PYTHON_SITECUSTOMIZE_SOURCE = `import json
 import os
 
-_sock_path = os.environ.get("CMNTY_NET_SOCK")
+_sock_path = os.environ.get("NEXRAY_NET_SOCK")
 
 if _sock_path:
     try:
@@ -447,7 +447,7 @@ if _sock_path:
                     _net_tx += int(n)
                 _ensure_net_thread()
 
-        class _CmntyTrackedSocket(_orig_stdlib_socket):
+        class _NexrayTrackedSocket(_orig_stdlib_socket):
             def _is_inet(self):
                 try:
                     return self.family in _inet_families
@@ -499,7 +499,7 @@ if _sock_path:
                     _add_tx(n)
                 return n
 
-        _stdlib_socket.socket = _CmntyTrackedSocket
+        _stdlib_socket.socket = _NexrayTrackedSocket
 
         try:
             import ssl as _ssl
@@ -508,7 +508,7 @@ if _sock_path:
             _orig_ssl_write = _ssl.SSLSocket.write
             _orig_ssl_send = _ssl.SSLSocket.send
 
-            def _cmnty_ssl_read(self, *args, **kwargs):
+            def _nexray_ssl_read(self, *args, **kwargs):
                 res = _orig_ssl_read(self, *args, **kwargs)
                 if getattr(self, "_sslobj", None) is not None:
                     n = res if isinstance(res, int) else (len(res) if res else 0)
@@ -516,21 +516,21 @@ if _sock_path:
                         _add_rx(n)
                 return res
 
-            def _cmnty_ssl_write(self, data):
+            def _nexray_ssl_write(self, data):
                 n = _orig_ssl_write(self, data)
                 if getattr(self, "_sslobj", None) is not None and n and n > 0:
                     _add_tx(n)
                 return n
 
-            def _cmnty_ssl_send(self, data, flags=0):
+            def _nexray_ssl_send(self, data, flags=0):
                 n = _orig_ssl_send(self, data, flags)
                 if getattr(self, "_sslobj", None) is not None and n and n > 0:
                     _add_tx(n)
                 return n
 
-            _ssl.SSLSocket.read = _cmnty_ssl_read
-            _ssl.SSLSocket.write = _cmnty_ssl_write
-            _ssl.SSLSocket.send = _cmnty_ssl_send
+            _ssl.SSLSocket.read = _nexray_ssl_read
+            _ssl.SSLSocket.write = _nexray_ssl_write
+            _ssl.SSLSocket.send = _nexray_ssl_send
         except Exception:
             pass
 
@@ -585,16 +585,16 @@ if _sock_path:
                         _stdin_off_timer = t
 
             _orig_input = _builtins.input
-            def _cmnty_input(*args, **kwargs):
+            def _nexray_input(*args, **kwargs):
                 _stdin_enter()
                 try:
                     return _orig_input(*args, **kwargs)
                 finally:
                     _stdin_exit()
-            _builtins.input = _cmnty_input
+            _builtins.input = _nexray_input
 
             _orig_os_read = os.read
-            def _cmnty_os_read(fd, n):
+            def _nexray_os_read(fd, n):
                 if fd == 0:
                     _stdin_enter()
                     try:
@@ -602,11 +602,11 @@ if _sock_path:
                     finally:
                         _stdin_exit()
                 return _orig_os_read(fd, n)
-            os.read = _cmnty_os_read
+            os.read = _nexray_os_read
 
             _orig_stdin = _sys.stdin
             if _orig_stdin is not None:
-                class _CmntyStdinProxy:
+                class _NexrayStdinProxy:
                     def __init__(self, inner):
                         self._inner = inner
                     def read(self, *args, **kwargs):
@@ -640,7 +640,7 @@ if _sock_path:
                             _stdin_exit()
                     def __getattr__(self, name):
                         return getattr(self._inner, name)
-                _sys.stdin = _CmntyStdinProxy(_orig_stdin)
+                _sys.stdin = _NexrayStdinProxy(_orig_stdin)
         except Exception:
             pass
     except Exception:
@@ -685,7 +685,7 @@ async function setupNetMonitor(serverId: string, state: ManagedProcess): Promise
   ensureRuntimeHooks();
 
   const token = crypto.randomBytes(5).toString('hex');
-  const sockPath = path.join(os.tmpdir(), `cmnty-net-${serverId}-${token}.sock`);
+  const sockPath = path.join(os.tmpdir(), `nexray-net-${serverId}-${token}.sock`);
 
   const server = net.createServer((conn) => {
     let buf = '';
@@ -1126,7 +1126,7 @@ function buildSafeEnv(
     ...(pythonPath ? { PYTHONPATH: pythonPath } : {}),
     ...(netMonitor
       ? {
-          CMNTY_NET_SOCK: netMonitor.sockPath,
+          NEXRAY_NET_SOCK: netMonitor.sockPath,
         }
       : {}),
   } as unknown as NodeJS.ProcessEnv;
@@ -1514,7 +1514,7 @@ async function launchServerProcess(
     return;
   }
 
-  appendLog(serverId, 'system', `container@cmnty~ ${server.startupCommand}`);
+  appendLog(serverId, 'system', `container@nexray~ ${server.startupCommand}`);
 
   const child = spawn(launchExecutable, parsed.args, {
     cwd,
