@@ -520,9 +520,9 @@ export function WorkspaceBootSkeleton({
     <div
       className="min-h-screen bg-white dark:bg-[#09090B] text-zinc-900 dark:text-zinc-100 flex overflow-x-clip"
       role="status"
-      aria-label="Memuat panel cmnty"
+      aria-label="Memuat panel Nexray"
     >
-      <span className="sr-only">Memuat panel cmnty...</span>
+      <span className="sr-only">Memuat panel Nexray...</span>
 
       <aside
         className="hidden lg:flex lg:sticky lg:top-0 lg:h-screen w-60 bg-zinc-50 dark:bg-[#0C0C0E] border-r border-zinc-200 dark:border-zinc-800 flex-col shrink-0"
