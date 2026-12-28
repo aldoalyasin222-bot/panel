@@ -2,8 +2,8 @@ import type { MetadataRoute } from 'next';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: 'cmnty — Panel Server Node.js & Python Self-Host',
-    short_name: 'cmnty',
+    name: 'Nexray — Panel Server Node.js & Python Self-Host',
+    short_name: 'Nexray',
     description:
       'Kelola, pantau, dan jalankan server Node.js serta Python secara real-time secara self-host.',
     start_url: '/',
