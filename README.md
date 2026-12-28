@@ -1,6 +1,6 @@
 <div align="center">
 
-# cmnty panel — Node.js & Python Server
+# Nexray panel — Node.js & Python Server
 
 **A lightweight, self-hosted server management panel for Node.js and Python applications — built for VPS, Docker, local hosts, and cloud containers.**
 
@@ -15,7 +15,6 @@
 
 <br />
 
-<img src="docs/screenshots/console.png" alt="Konsol Server Real-Time cmnty" width="100%" />
 
 </div>
 
@@ -39,31 +38,25 @@
 
 | Servers Dashboard | Real-Time Console & Telemetry |
 | :---: | :---: |
-| <img src="docs/screenshots/dashboard.png" alt="Servers Dashboard" width="100%" /> | <img src="docs/screenshots/console.png" alt="Server Console" width="100%" /> |
 
 | Create Server Modal | Server Settings |
 | :---: | :---: |
-| <img src="docs/screenshots/create-server.png" alt="Create Server Modal" width="100%" /> | <img src="docs/screenshots/settings.png" alt="Server Settings" width="100%" /> |
 
 ### Integrated File Manager, Code Editor & Host Resources
 
 | Integrated File Manager | Multi-Language CodeMirror Editor |
 | :---: | :---: |
-| <img src="docs/screenshots/files.png" alt="File Manager" width="100%" /> | <img src="docs/screenshots/code-editor.png" alt="CodeMirror Code Editor" width="100%" /> |
 
 | Host System & Runtime Overview | Authentication Screen |
 | :---: | :---: |
-| <img src="docs/screenshots/host-resources.png" alt="Host Resources" width="100%" /> | <img src="docs/screenshots/login.png" alt="Login Screen" width="100%" /> |
 
 ### Administration & Mobile Responsive UI
 
 | Admin Server Management (`/admin/server`) | Admin User Management (`/admin/user`) |
 | :---: | :---: |
-| <img src="docs/screenshots/admin.png" alt="Admin Server Management" width="100%" /> | <img src="docs/screenshots/admin-users.png" alt="Admin User Management" width="100%" /> |
 
 | Mobile Responsive Dashboard | Mobile Responsive Console |
 | :---: | :---: |
-| <img src="docs/screenshots/mobile-dashboard.png" alt="Mobile Dashboard" width="320" /> | <img src="docs/screenshots/mobile-console.png" alt="Mobile Console" width="320" /> |
 
 ---
 
@@ -83,15 +76,15 @@ Bar perintah konsol (`Input a command...`) bersifat sadar konteks dan aktif **ha
 
 ```bash
 # Build image produksi
-docker build -t cmnty-panel .
+docker build -t Nexray-panel .
 
 # Jalankan dengan penyimpanan data persisten
 docker run -d \
-  --name cmnty-panel \
+  --name Nexray-panel \
   --restart unless-stopped \
   -p 3000:3000 \
-  -v cmnty_data:/app/data \
-  cmnty-panel
+  -v Nexray_data:/app/data \
+  Nexray-panel
 ```
 
 ### Option 2: Ubuntu / Debian VPS (`install.sh`)
@@ -99,17 +92,17 @@ docker run -d \
 Jalankan instalasi otomatis sebagai `root` atau melalui `sudo` untuk memprovisi Node.js 22 LTS, Python 3, `pip`, `venv`, swap (jika RAM < 2 GB), build produksi, layanan `systemd`, dan deteksi otomatis URL IPv4 publik VPS:
 
 ```bash
-git clone <url-repositori-anda> cmnty
-cd cmnty
+git clone <url-repositori-anda> Nexray
+cd Nexray
 sudo bash install.sh
 ```
 
 Perintah manajemen layanan yang berguna:
 
 ```bash
-sudo systemctl status cmnty-panel
-sudo journalctl -u cmnty-panel -f
-sudo systemctl restart cmnty-panel
+sudo systemctl status Nexray-panel
+sudo journalctl -u Nexray-panel -f
+sudo systemctl restart Nexray-panel
 ```
 
 ### Option 3: Local Development
@@ -182,7 +175,6 @@ Lihat [`.env`](.env) untuk opsi konfigurasi:
 │   ├── host-resources.tsx           # Host hardware, quota & runtime overview
 │   ├── admin-panel.tsx              # Admin user & server management views
 │   └── ...                          # Shell, dashboard, auth form, modals & skeletons
-├── docs/screenshots/                # Web UI screenshots used in documentation
 ├── lib/
 │   ├── auth.ts                      # scrypt password hashing & HMAC-SHA256 session tokens
 │   ├── code-language.ts             # Filename-to-CodeMirror language resolver (100+ languages)
