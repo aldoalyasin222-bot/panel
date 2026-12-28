@@ -478,7 +478,7 @@ export default function PanelShell({ children }: { children: React.ReactNode }) 
               onClick={() => setMobileNavOpen(false)}
               className="text-sm font-bold tracking-tight uppercase cursor-pointer"
             >
-              cmnty
+              Nexray
             </Link>
 
             <button
