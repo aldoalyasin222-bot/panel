@@ -17,7 +17,7 @@ function resolveAppUrl(): string {
 }
 
 const appUrl = resolveAppUrl();
-const siteTitle = 'cmnty — Node.js & Python Server Management Panel';
+const siteTitle = 'Nexray — Node.js & Python Server Management Panel';
 const siteDescription =
   'Panel manajemen server mandiri untuk mengelola aplikasi Node.js dan Python secara real-time di server maupun Railway.';
 
@@ -32,14 +32,14 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(appUrl),
-  applicationName: 'cmnty',
+  applicationName: 'Nexray',
   title: {
     default: siteTitle,
-    template: '%s | cmnty',
+    template: '%s | Nexray',
   },
   description: siteDescription,
   keywords: [
-    'cmnty',
+    'Nexray',
     'server panel',
     'Node.js manager',
     'Python server',
@@ -47,9 +47,9 @@ export const metadata: Metadata = {
     'process monitor',
     'file manager',
   ],
-  authors: [{ name: 'cmnty' }],
-  creator: 'cmnty',
-  publisher: 'cmnty',
+  authors: [{ name: 'Nexray' }],
+  creator: 'Nexray',
+  publisher: 'Nexray',
   category: 'Developer Tools',
   alternates: {
     canonical: '/',
@@ -69,7 +69,7 @@ export const metadata: Metadata = {
     type: 'website',
     locale: 'id_ID',
     url: '/',
-    siteName: 'cmnty',
+    siteName: 'Nexray',
     title: siteTitle,
     description: siteDescription,
   },
@@ -83,7 +83,7 @@ export const metadata: Metadata = {
 const structuredData = {
   '@context': 'https://schema.org',
   '@type': 'SoftwareApplication',
-  name: 'cmnty',
+  name: 'Nexray',
   url: appUrl,
   applicationCategory: 'DeveloperApplication',
   operatingSystem: 'Linux',
