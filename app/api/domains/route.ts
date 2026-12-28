@@ -1,0 +1,54 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { requireAuth, requireServerAccess } from '@/lib/guards';
+import * as d from '@/lib/domains';
+
+const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
+
+export async function GET(req: NextRequest) {
+  const auth = requireAuth(req);
+  if (auth.error) return auth.error;
+  const admin = auth.user.role === 'admin';
+  const serverId = req.nextUrl.searchParams.get('serverId');
+  const s = d.readStore();
+  return NextResponse.json({
+    domains: s.domains.map((x) => x.name),
+    records: s.records.filter((r) =>
+      (admin || r.ownerId === auth.user.id) && (!serverId || r.serverId === serverId)),
+    hasApi: admin && !!s.apiToken,
+    hasConnector: admin && !!s.connectorToken,
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const auth = requireAuth(req);
+  if (auth.error) return auth.error;
+  const admin = auth.user.role === 'admin';
+  const body = await req.json().catch(() => ({}));
+  const str = (k: string) => String(body[k] ?? '').trim();
+  const action = str('action');
+
+  if (action === 'claim' && str('serverId') !== 'panel') {
+    const access = requireServerAccess(req, str('serverId'));
+    if (access.error) return access.error;
+  } else if (action === 'release') {
+    const rec = d.readStore().records.find((r) => r.host === str('host'));
+    if (!admin && rec?.ownerId !== auth.user.id) return fail('Akses ditolak.', 403);
+  } else if (!admin) {
+    return fail('Khusus admin.', 403);
+  }
+
+  try {
+    await d.locked(async () => {
+      if (action === 'keys') await d.saveKeys(str('apiToken'), str('connectorToken'));
+      else if (action === 'addDomain') await d.addDomain(str('domain'));
+      else if (action === 'removeDomain') d.removeDomain(str('domain'));
+      else if (action === 'claim') await d.claim(str('domain'), str('label'), str('serverId'), auth.user.id, admin);
+      else if (action === 'release') await d.release(str('host'));
+      else if (action === 'sync') await d.syncRoutes();
+      else throw new Error('Aksi tidak dikenal.');
+    });
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    return fail(err instanceof Error ? err.message : 'Gagal.');
+  }
+}
