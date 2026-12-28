@@ -973,13 +973,13 @@ function readLinuxProcStats(state: ManagedProcess): { cpuPercent: number; memory
     state.memoryMb = memoryMb;
 
     const server = getServerById(state.serverId);
-    if (server && memoryMb > server.memoryLimitMb && state.child) {
+    if (server && memoryMb > memoryCapMb() && state.child) {
       state.oomKilled = true;
       state.status = 'stopping';
       appendLog(
         state.serverId,
         'system',
-        `Process exceeded allocated memory limit (${memoryMb} MiB / ${server.memoryLimitMb} MiB). Terminating...`
+        `Process exceeded allocated memory limit (${memoryMb} MiB / ${memoryCapMb()} MiB). Terminating...`
       );
       emitStatus(state.serverId);
       killProcessTree(state.child, 'SIGKILL');
@@ -1066,7 +1066,7 @@ function buildSafeEnv(
   const existingNodeOpts = diskEnv.NODE_OPTIONS ? `${diskEnv.NODE_OPTIONS} ` : '';
   let nodeOptions =
     server.runtime === 'nodejs' && !existingNodeOpts.includes('--max-old-space-size')
-      ? `${existingNodeOpts}--max-old-space-size=${server.memoryLimitMb}`.trim()
+      ? `${existingNodeOpts}--max-old-space-size=${memoryCapMb()}`.trim()
       : diskEnv.NODE_OPTIONS;
 
   const pyPackagesDir = path.join(cwd, '.py_packages');
@@ -1164,6 +1164,10 @@ function sandbox(serverId: string, cwd: string, netMonitor?: { sockPath: string 
   if (netMonitor && fs.existsSync(netMonitor.sockPath)) fs.chmodSync(netMonitor.sockPath, 0o666);
   env.PATH = (env.PATH || '').split(':').filter((p) => !p.startsWith('/root/.')).join(':');
   return { env, uid: id, gid: id };
+}
+
+function memoryCapMb(): number {
+  return Math.max(512, Math.floor(os.totalmem() / 1048576) - 1024);
 }
 
 function runProcessCommand(
