@@ -33,7 +33,7 @@ interface CodeEditorProps {
   readOnly?: boolean;
 }
 
-const cmntyEditorTheme = EditorView.theme(
+const nexrayEditorTheme = EditorView.theme(
   {
     '&': {
       backgroundColor: '#09090B',
@@ -153,7 +153,7 @@ export default function CodeEditor({
         highlightActiveLine(),
         highlightSelectionMatches(),
         oneDark,
-        cmntyEditorTheme,
+        nexrayEditorTheme,
         langComp.of([]),
         readOnlyComp.of([]),
         labelComp.of([]),
