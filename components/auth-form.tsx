@@ -105,7 +105,7 @@ export default function AuthScreen({
   return (
     <div className="min-h-screen bg-white dark:bg-[#09090B] text-zinc-950 dark:text-zinc-100 flex flex-col justify-between px-4 py-8">
       <header className="max-w-sm w-full mx-auto pt-4 flex items-center justify-between">
-        <span className="text-sm font-semibold tracking-tight">cmnty</span>
+        <span className="text-sm font-semibold tracking-tight">Nexray</span>
         <span className="text-xs font-mono text-zinc-500">node · python</span>
       </header>
 
