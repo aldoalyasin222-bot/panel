@@ -1,9 +1,15 @@
+import { readStore } from '@/lib/domains';
+import { getUserCount } from '@/lib/db';
 import { NextRequest, NextResponse } from 'next/server';
 import { attachSessionCookie, hashPassword, signSessionToken, toPublicUser } from '@/lib/auth';
 import { createUser } from '@/lib/db';
 import { validateEmail } from '@/lib/security';
 
 export async function POST(req: NextRequest) {
+  // Akun pertama (admin) tetap boleh dibuat
+  if (!readStore().registrationOpen && getUserCount() > 0) {
+    return NextResponse.json({ error: 'Pendaftaran sedang ditutup oleh admin.' }, { status: 403 });
+  }
   try {
     const body = (await req.json()) as {
       name?: string;
