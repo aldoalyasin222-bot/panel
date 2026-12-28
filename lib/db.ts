@@ -18,7 +18,7 @@ export const SERVERS_ROOT = path.join(DATA_ROOT, 'servers');
 
 const globalForDb = globalThis as unknown as {
   __nodalDbLock?: Promise<void>;
-  __cmntyEnvAdminSig?: string;
+  __nexrayEnvAdminSig?: string;
 };
 
 function readEnvAdminConfig(): { name: string; email: string; password: string } | null {
@@ -42,7 +42,7 @@ function readEnvAdminConfig(): { name: string; email: string; password: string }
 function syncEnvAdminOnState(state: DatabaseState): void {
   const cfg = readEnvAdminConfig();
   if (!cfg) {
-    globalForDb.__cmntyEnvAdminSig = undefined;
+    globalForDb.__nexrayEnvAdminSig = undefined;
     return;
   }
 
@@ -55,7 +55,7 @@ function syncEnvAdminOnState(state: DatabaseState): void {
     (u) => u.email.toLowerCase() === cfg.email
   );
 
-  if (globalForDb.__cmntyEnvAdminSig === sig && existingIdx !== -1) {
+  if (globalForDb.__nexrayEnvAdminSig === sig && existingIdx !== -1) {
     return;
   }
 
@@ -89,7 +89,7 @@ function syncEnvAdminOnState(state: DatabaseState): void {
   if (dirty) {
     writeDbSync(state);
   }
-  globalForDb.__cmntyEnvAdminSig = sig;
+  globalForDb.__nexrayEnvAdminSig = sig;
 }
 
 function ensureDirs(): void {
