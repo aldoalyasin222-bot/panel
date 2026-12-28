@@ -1,3 +1,4 @@
+import { readStore } from './domains';
 import { spawn, spawnSync, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import fs from 'node:fs';
@@ -1167,7 +1168,7 @@ function sandbox(serverId: string, cwd: string, netMonitor?: { sockPath: string 
 }
 
 function memoryCapMb(): number {
-  return Math.max(512, Math.floor(os.totalmem() / 1048576) - 1024);
+  return Math.min(readStore().limits.ramMb || 1670, Math.max(512, Math.floor(os.totalmem() / 1048576) - 1024));
 }
 
 function runProcessCommand(
