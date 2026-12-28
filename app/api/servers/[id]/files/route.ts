@@ -9,6 +9,8 @@ import {
   readServerFile,
   renameServerEntry,
   writeServerFile,
+  readServerDownload,
+  duplicateServerEntry,
 } from '@/lib/files';
 import { emitFilesChanged } from '@/lib/events';
 import { requireServerAccess } from '@/lib/guards';
@@ -25,6 +27,17 @@ export async function GET(
     const { searchParams } = new URL(req.url);
     const mode = searchParams.get('mode') || 'list';
     const targetPath = searchParams.get('path') || '';
+
+    if (mode === 'download') {
+      const file = readServerDownload(id, targetPath);
+      return new NextResponse(new Uint8Array(file.data), {
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+          'X-Content-Type-Options': 'nosniff',
+        },
+      });
+    }
 
     if (mode === 'read') {
       const file = readServerFile(id, targetPath);
@@ -49,7 +62,7 @@ export async function POST(
 
   try {
     const body = (await req.json()) as {
-      action: 'write' | 'create' | 'rename' | 'extract' | 'move' | 'archive' | 'moveMany' | 'deleteMany';
+      action: 'write' | 'create' | 'rename' | 'extract' | 'move' | 'archive' | 'moveMany' | 'deleteMany' | 'duplicate';
       path?: string;
       paths?: string[];
       currentDir?: string;
@@ -91,6 +104,12 @@ export async function POST(
 
     if (body.action === 'move') {
       moveServerEntry(id, body.path || '', body.newPath || '');
+      emitFilesChanged(id);
+      return NextResponse.json({ ok: true });
+    }
+
+    if (body.action === 'duplicate') {
+      duplicateServerEntry(id, body.path || '');
       emitFilesChanged(id);
       return NextResponse.json({ ok: true });
     }
