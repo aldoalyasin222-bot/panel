@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 
-interface Data { domains: string[]; records: { host: string }[]; hasApi: boolean; hasConnector: boolean }
+interface Data { domains: string[]; records: { host: string }[]; hasApi: boolean; hasConnector: boolean; registrationOpen: boolean }
 
 const box = 'bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 space-y-3';
 const input = 'w-full min-w-0 h-9 px-3 rounded bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs';
@@ -44,6 +44,17 @@ export default function DomainPanel({ serverId, manage = false }: { serverId: st
       {msg && <p className="text-xs" role="status">{msg}</p>}
       {manage && (
         <>
+          <div className={box}>
+            <h3 className="text-xs font-semibold">Pendaftaran: {data?.registrationOpen ? 'DIBUKA' : 'DITUTUP'}</h3>
+            <div className="flex gap-2">
+              <button className={button} disabled={busy || !data}
+                onClick={() => send({ action: 'registration', open: String(!data?.registrationOpen) })}>
+                {data?.registrationOpen ? 'Tutup pendaftaran' : 'Buka pendaftaran'}
+              </button>
+              <button className={button} disabled={busy} onClick={() => send({ action: 'clean' })}>Bersihkan sekarang</button>
+            </div>
+            <p className="text-xs text-zinc-500">Pembersihan otomatis berjalan tiap 24 jam.</p>
+          </div>
           <div className={box}>
             <h3 className="text-xs font-semibold">Kunci Cloudflare</h3>
             {field('apiToken', data?.hasApi ? 'API Token (sudah tersimpan)' : 'API Token', 'password')}
