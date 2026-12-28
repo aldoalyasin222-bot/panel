@@ -19,7 +19,7 @@ function getBaseColors() {
 function isModalOpen(): boolean {
   if (!Swal.isVisible()) return false;
   const popup = Swal.getPopup();
-  return Boolean(popup && !popup.classList.contains('cmnty-swal-toast'));
+  return Boolean(popup && !popup.classList.contains('nexray-swal-toast'));
 }
 
 export async function showSuccessToast(title: string, text?: string): Promise<void> {
@@ -37,9 +37,9 @@ export async function showSuccessToast(title: string, text?: string): Promise<vo
     background: colors.toastBackground,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-toast',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-toast',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
 }
@@ -59,9 +59,9 @@ export async function showInfoToast(title: string, text?: string): Promise<void>
     background: colors.toastBackground,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-toast',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-toast',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
 }
@@ -82,9 +82,9 @@ export async function showErrorToast(title: string, text?: string): Promise<void
     background: colors.toastBackground,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-toast',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-toast',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
 }
@@ -101,9 +101,9 @@ export async function showErrorAlert(title: string, text?: string): Promise<void
     background: colors.background,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-popup',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-popup',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
 }
@@ -120,9 +120,9 @@ export async function showWarningAlert(title: string, text?: string): Promise<vo
     background: colors.background,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-popup',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-popup',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
 }
@@ -149,9 +149,9 @@ export async function showConfirmDialog(options: {
     background: colors.background,
     color: colors.color,
     customClass: {
-      popup: 'cmnty-swal-popup',
-      title: 'cmnty-swal-title',
-      htmlContainer: 'cmnty-swal-html',
+      popup: 'nexray-swal-popup',
+      title: 'nexray-swal-title',
+      htmlContainer: 'nexray-swal-html',
     },
   });
   return result.isConfirmed;
