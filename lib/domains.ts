@@ -10,10 +10,10 @@ export const BATAS_AWAL = { ramMb: 1670, cpu: 50, menit: 10, koneksi: 500, diskM
 export type Limits = typeof BATAS_AWAL;
 export interface Report { waktu: string; host: string; pesan: string }
 export interface DomainRecord { host: string; domain: string; serverId: string; ownerId: string; dnsId: string; held?: string; approved?: string }
-interface Store { apiToken: string; connectorToken: string; domains: Domain[]; records: DomainRecord[]; registrationOpen: boolean; reports: Report[]; limits: Limits }
+interface Store { apiToken: string; connectorToken: string; domains: Domain[]; records: DomainRecord[]; registrationOpen: boolean; reports: Report[]; limits: Limits; saasZone?: string }
 
 const FILE = path.join(DATA_ROOT, 'domains.json');
-const RESERVED = ['www', 'mail', 'ftp', 'ns1', 'ns2', 'admin', 'api', 'panel'];
+const RESERVED = ['www', 'mail', 'ftp', 'ns1', 'ns2', 'admin', 'api', 'panel', 'cname', 'saas-origin'];
 const MAX_PER_USER = 3;
 
 export function readStore(): Store {
@@ -108,6 +108,7 @@ export async function addDomain(input: string) {
 
 export function removeDomain(name: string) {
   const s = readStore();
+  if (s.saasZone === name && s.records.some((r) => r.domain === 'custom')) throw new Error('Domain ini dipakai untuk custom domain user.');
   if (s.records.some((r) => r.domain === name)) throw new Error('Masih ada subdomain aktif di domain ini. Hapus dulu.');
   s.domains = s.domains.filter((d) => d.name !== name);
   save(s);
@@ -147,7 +148,9 @@ export async function release(host: string) {
   const rec = s.records.find((r) => r.host === host);
   if (!rec) return;
   await setRoute(host, null);
-  const zone = s.domains.find((d) => d.name === rec.domain);
+  const zone = s.domains.find((d) => d.name === (rec.domain === 'custom' ? s.saasZone : rec.domain));
+  if (rec.domain === 'custom' && zone) await cf(`/zones/${zone.zoneId}/custom_hostnames/${rec.dnsId}`, 'DELETE').catch(() => {});
+  else
   if (zone) await cf(`/zones/${zone.zoneId}/dns_records/${rec.dnsId}`, 'DELETE').catch(() => {});
   s.records = s.records.filter((r) => r.host !== host);
   save(s);
@@ -255,5 +258,51 @@ export function setLimits(input: Record<string, unknown>) {
   }
   if (limits.ramMb < 128) throw new Error('RAM minimal 128 MB.');
   s.limits = limits;
+  save(s);
+}
+
+// Custom domain milik user (Cloudflare for SaaS). Admin mengaktifkannya sekali.
+export async function enableCustom(name: string) {
+  const s = readStore();
+  const zone = s.domains.find((d) => d.name === name);
+  if (!zone) throw new Error('Pilih domain yang sudah ditambahkan.');
+  const origin = `saas-origin.${name}`;
+  for (const host of [origin, `cname.${name}`]) {
+    if ((await cf<unknown[]>(`/zones/${zone.zoneId}/dns_records?name=${host}`)).length) continue;
+    await cf(`/zones/${zone.zoneId}/dns_records`, 'POST', {
+      type: 'CNAME', name: host, proxied: true,
+      content: host === origin ? `${tunnel().id}.cfargotunnel.com` : origin,
+    });
+  }
+  await cf(`/zones/${zone.zoneId}/custom_hostnames/fallback_origin`, 'PUT', { origin });
+  s.saasZone = name;
+  save(s);
+}
+
+export async function claimCustom(input: string, serverId: string, ownerId: string, isAdmin: boolean) {
+  const s = readStore();
+  const zone = s.domains.find((d) => d.name === s.saasZone);
+  if (!zone) throw new Error('Custom domain belum diaktifkan admin.');
+  const host = input.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, '');
+  if (host.length > 253 || !/^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.){2,}[a-z]{2,}$/.test(host)) {
+    throw new Error('Isi subdomain lengkap, mis. www.domainku.com');
+  }
+  if (s.domains.some((d) => host === d.name || host.endsWith(`.${d.name}`))) throw new Error('Domain itu milik layanan ini.');
+  if (!isAdmin && NAMA_TIPU.test(host)) throw new Error('Nama mengandung brand atau kata penipuan.');
+  if (s.records.some((r) => r.host === host)) throw new Error(`${host} sudah dipakai.`);
+  if (!isAdmin && s.records.filter((r) => r.ownerId === ownerId).length >= MAX_PER_USER)
+    throw new Error(`Maksimal ${MAX_PER_USER} domain per user.`);
+  const port = portOf(serverId);
+  if (!port) throw new Error('Server tidak ditemukan.');
+  const made = await cf<{ id: string }>(`/zones/${zone.zoneId}/custom_hostnames`, 'POST', {
+    hostname: host, ssl: { method: 'http', type: 'dv' },
+  });
+  try {
+    await setRoute(host, port);
+  } catch (err) {
+    await cf(`/zones/${zone.zoneId}/custom_hostnames/${made.id}`, 'DELETE').catch(() => {});
+    throw err;
+  }
+  s.records.push({ host, domain: 'custom', serverId, ownerId, dnsId: made.id });
   save(s);
 }
