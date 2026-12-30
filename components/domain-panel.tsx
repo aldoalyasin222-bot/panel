@@ -3,7 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { apiFetch } from '@/lib/api';
 
-interface Data { domains: string[]; records: { host: string; held?: string }[]; adminOnly: string[]; limits: Record<string, number> | null; reports: { waktu: string; host: string; pesan: string }[]; hasApi: boolean; hasConnector: boolean; registrationOpen: boolean }
+interface Data { domains: string[]; records: { host: string; held?: string }[]; adminOnly: string[]; cnameTarget: string; limits: Record<string, number> | null; reports: { waktu: string; host: string; pesan: string }[]; hasApi: boolean; hasConnector: boolean; registrationOpen: boolean }
 
 const box = 'bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800 rounded-lg p-4 space-y-3';
 const input = 'w-full min-w-0 h-9 px-3 rounded bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 text-xs';
@@ -11,7 +11,7 @@ const button = 'h-9 px-4 rounded bg-zinc-900 dark:bg-zinc-100 text-white dark:te
 
 export default function DomainPanel({ serverId, manage = false }: { serverId: string; manage?: boolean }) {
   const [data, setData] = useState<Data | null>(null);
-  const [form, setForm] = useState({ apiToken: '', connectorToken: '', newDomain: '', label: '', domain: '' });
+  const [form, setForm] = useState({ apiToken: '', connectorToken: '', newDomain: '', label: '', domain: '', custom: '' });
   const [batas, setBatas] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
@@ -70,6 +70,9 @@ export default function DomainPanel({ serverId, manage = false }: { serverId: st
                 <span>{d}</span>
                 <button disabled={busy} onClick={() => send({ action: 'adminOnly', domain: d, value: String(!data.adminOnly.includes(d)) })}>
                   {data.adminOnly.includes(d) ? 'Khusus admin' : 'Untuk semua'}
+                </button>
+                <button disabled={busy} onClick={() => send({ action: 'enableCustom', domain: d })}>
+                  {data.cnameTarget === `cname.${d}` ? 'Custom aktif' : 'Pakai untuk custom'}
                 </button>
                 <button className="text-red-500" disabled={busy} onClick={() => send({ action: 'removeDomain', domain: d })}>Hapus</button>
               </div>
@@ -138,6 +141,18 @@ export default function DomainPanel({ serverId, manage = false }: { serverId: st
           </>
         )}
       </div>
+      {serverId !== 'panel' && data?.cnameTarget && (
+        <div className={box}>
+          <h3 className="text-xs font-semibold">Pakai domain sendiri</h3>
+          <p className="text-xs text-zinc-500 break-all">
+            1. Di DNS domain Anda, buat record CNAME, mis. nama <b>www</b>, target <b>{data.cnameTarget}</b>.
+            2. Isi alamat lengkapnya di bawah. HTTPS aktif dalam beberapa menit.
+          </p>
+          {field('custom', 'www.domainku.com')}
+          <button className={button} disabled={busy || !form.custom}
+            onClick={() => send({ action: 'claimCustom', serverId, domain: form.custom })}>Hubungkan</button>
+        </div>
+      )}
     </div>
   );
 }
