@@ -14,6 +14,7 @@ export async function GET(req: NextRequest) {
     domains: s.domains.filter((x) => admin || !d.khususAdmin(x)).map((x) => x.name),
     adminOnly: admin ? s.domains.filter(d.khususAdmin).map((x) => x.name) : [],
     reports: admin ? s.reports : [],
+    cnameTarget: s.saasZone ? `cname.${s.saasZone}` : '',
     limits: admin ? { ...d.BATAS_AWAL, ...s.limits } : null,
     records: s.records.filter((r) =>
       (admin || r.ownerId === auth.user.id) && (!serverId || (admin && serverId === 'panel') || r.serverId === serverId)),
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
   const str = (k: string) => String(body[k] ?? '').trim();
   const action = str('action');
 
-  if (action === 'claim' && str('serverId') !== 'panel') {
+  if ((action === 'claim' || action === 'claimCustom') && str('serverId') !== 'panel') {
     const access = requireServerAccess(req, str('serverId'));
     if (access.error) return access.error;
   } else if (action === 'release') {
@@ -54,6 +55,8 @@ export async function POST(req: NextRequest) {
       else if (action === 'unhold') await d.setHeld(str('host'), '');
       else if (action === 'adminOnly') d.setAdminOnly(str('domain'), str('value') === 'true');
       else if (action === 'limits') d.setLimits(body);
+      else if (action === 'enableCustom') await d.enableCustom(str('domain'));
+      else if (action === 'claimCustom') await d.claimCustom(str('domain'), str('serverId'), auth.user.id, admin);
       else if (action === 'sync') await d.syncRoutes();
       else throw new Error('Aksi tidak dikenal.');
     });
